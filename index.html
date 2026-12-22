@@ -27,6 +27,29 @@
 <iframe
   src="https://script.google.com/macros/s/AKfycbywR1qsU0C9-7lBqgxJ6J_oMfg81RvuoPZrUa8Bcg87cknQl5RpQdTuXIfNuWS8EzhT/exec"
   title="신안 ON"
-  allow="clipboard-write; fullscreen"></iframe>
+  allow="clipboard-write; fullscreen; microphone"></iframe>
+<script>
+// 신안 비서 🎤: 구글 앱스크립트 화면 안에서는 마이크가 막혀 있어서, 이 바깥 화면이 대신 듣고 글자만 안으로 보내 줘요. (2026-12-22)
+(function () {
+  var R = window.SpeechRecognition || window.webkitSpeechRecognition, rec = null, who = null;
+  var OK = /^https:\/\/[a-z0-9-]+-script\.googleusercontent\.com$/;
+  function send(o) { if (who) try { o.type = 'sinan-mic'; who.src.postMessage(o, who.origin); } catch (e) {} }
+  window.addEventListener('message', function (e) {
+    var d = e.data;
+    if (!d || d.type !== 'sinan-mic' || !OK.test(e.origin)) return;
+    who = {src: e.source, origin: e.origin};
+    if (d.act === 'hello') { send({ev: 'ready', ok: !!R}); return; }
+    if (d.act === 'stop') { if (rec) rec.stop(); return; }
+    if (d.act !== 'start') return;
+    if (!R) { send({ev: 'error', err: 'unsupported'}); return; }
+    if (rec) { rec.stop(); return; }
+    rec = new R(); rec.lang = 'ko-KR'; rec.interimResults = true; rec.continuous = false;
+    rec.onresult = function (ev) { var s = ''; for (var i = 0; i < ev.results.length; i++) s += ev.results[i][0].transcript; send({ev: 'text', text: s}); };
+    rec.onerror = function (ev) { send({ev: 'error', err: ev.error}); };
+    rec.onend = function () { rec = null; send({ev: 'end'}); };
+    try { rec.start(); send({ev: 'start'}); } catch (err) { rec = null; send({ev: 'error', err: 'start'}); }
+  });
+})();
+</script>
 </body>
 </html>
